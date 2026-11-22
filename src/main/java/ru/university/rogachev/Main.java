@@ -1,62 +1,126 @@
 package ru.university.rogachev;
 
-import ru.university.rogachev.dao.FileTrainDao;
 import ru.university.rogachev.dao.SqlTrainDao;
+import ru.university.rogachev.model.RoutePoint;
+import ru.university.rogachev.model.Train;
 import ru.university.rogachev.service.TrainService;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Scanner;
 
 public class Main {
+    private static final Scanner in = new Scanner(System.in);
+
     public static void main(String[] args) {
-        new SqlTrainDao("jdbc:sqlite:mydatabase.db");
-        TrainService trainService = new TrainService(new FileTrainDao("trains.txt"));
-        Scanner in = new Scanner(System.in);
+        SqlTrainDao dao = new SqlTrainDao("jdbc:sqlite:mydatabase.db");
+        TrainService service = new TrainService(dao);
 
         while (true) {
-            System.out.println("""
-        1 - Станции
-        2 - Добавить маршрут
-        3 - Добавить пункт
-        4 - Удалить маршрут
-        0 - Выход""");
+            printMenu();
+            String choice = ask("Ваш выбор");
+            System.out.println();
+            try {
+                switch (choice) {
+                    case "1" -> showAll(dao);
+                    case "2" -> addTrain(service);
+                    case "3" -> addStop(service);
+                    case "4" -> removeTrain(service);
+                    case "0" -> {
+                        System.out.println("До свидания!");
+                        return;
+                    }
+                    default -> System.out.println("Нет такого пункта, выберите от 0 до 4.");
+                }
+            } catch (RuntimeException e) {
+                System.out.println("Ошибка: " + e.getMessage());
+            }
+            System.out.println();
+        }
+    }
 
-            switch (in.nextLine().trim()) {
-                case "1" -> {
-                    System.out.print(trainService.allStations());
+    private static void printMenu() {
+        System.out.println("==============================");
+        System.out.println("   РАСПИСАНИЕ ПОЕЗДОВ");
+        System.out.println("==============================");
+        System.out.println(" 1. Показать все поезда");
+        System.out.println(" 2. Добавить поезд");
+        System.out.println(" 3. Добавить остановку поезду");
+        System.out.println(" 4. Удалить поезд");
+        System.out.println(" 0. Выход");
+        System.out.println("------------------------------");
+    }
+
+    private static void showAll(SqlTrainDao dao) {
+        List<Train> trains = dao.findAll();
+        if (trains.isEmpty()) {
+            System.out.println("Поездов пока нет.");
+            return;
+        }
+        for (Train t : trains) {
+            System.out.println("Поезд " + t.getNumber() + "  |  " + t.getRouteName());
+            List<RoutePoint> points = t.getPoints();
+            if (points.isEmpty()) {
+                System.out.println("   (остановок нет)");
+            } else {
+                System.out.printf("   %-3s %-20s %-10s %-10s%n", "#", "Станция", "Прибытие", "Отправл.");
+                for (int i = 0; i < points.size(); i++) {
+                    RoutePoint p = points.get(i);
+                    System.out.printf("   %-3d %-20s %-10s %-10s%n",
+                            i + 1, p.getStation(), show(p.getArrivalTime()), show(p.getDepartureTime()));
                 }
-                case "2" -> {
-                    System.out.print("Номер поезда: ");
-                    String id = in.nextLine().trim();
-                    System.out.print("Название маршрута: ");
-                    trainService.createTrain(id, in.nextLine().trim());
-                }
-                case "3" -> {
-                    System.out.print("Номер поезда: ");
-                    String id = in.nextLine().trim();
-                    System.out.print("Станция: ");
-                    String station = in.nextLine().trim();
-                    System.out.print("Прибытие (ЧЧ:ММ, пусто для первой): ");
-                    LocalTime arr = parseTime(in.nextLine().trim());
-                    System.out.print("Отправление (ЧЧ:ММ): ");
-                    LocalTime dep = parseTime(in.nextLine().trim());
-                    trainService.addRoute(id, station, arr, dep);
-                }
-                case "4" -> {
-                    System.out.println("Введите номер поезда который хотите удалить");
-                    trainService.remove(in.nextLine());
-                }
-                case "0" -> { in.close(); return; }
-                default -> System.out.println("Неизвестный пункт");
+            }
+            System.out.println();
+        }
+    }
+
+    private static void addTrain(TrainService service) {
+        String number = ask("Номер поезда");
+        String route = ask("Маршрут (например, Москва - Питер)");
+        service.createTrain(number, route);
+        System.out.println("Поезд добавлен.");
+    }
+
+    private static void addStop(TrainService service) {
+        String number = ask("Номер поезда");
+        if (!service.exists(number)) {
+            System.out.println("Ошибка: Поезд не найден.");
+            return;
+        }
+        String station = ask("Станция");
+        LocalTime arrival = askTime("Время прибытия (чч:мм, Enter если нет)");
+        LocalTime departure = askTime("Время отправления (чч:мм, Enter если нет)");
+        service.addRoute(number, station, arrival, departure);
+        System.out.println("Остановка добавлена.");
+    }
+
+    private static void removeTrain(TrainService service) {
+        String number = ask("Номер поезда для удаления");
+        service.remove(number);
+        System.out.println("Поезд удалён.");
+    }
+
+    private static String ask(String prompt) {
+        System.out.print(prompt + ": ");
+        return in.nextLine().trim();
+    }
+
+    private static LocalTime askTime(String prompt) {
+        while (true) {
+            String s = ask(prompt);
+            if (s.isEmpty()) {
+                return null;
+            }
+            try {
+                return LocalTime.parse(s);
+            } catch (DateTimeParseException e) {
+                System.out.println("Неверный формат, пример: 09:30");
             }
         }
     }
 
-    private static LocalTime parseTime(String s) {
-        return s.isEmpty() ? null : LocalTime.parse(s);
+    private static String show(LocalTime t) {
+        return t == null ? "--" : t.toString();
     }
 }
