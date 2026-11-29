@@ -57,4 +57,9 @@ public class TrainService {
         }
         return sb.toString();
     }
+
+    public List<Train> AllTrains(){
+        List<Train> trains = trainDao.findAll();
+        return trains;
+    }
 }
