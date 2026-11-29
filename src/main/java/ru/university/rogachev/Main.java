@@ -1,6 +1,7 @@
 package ru.university.rogachev;
 
 import ru.university.rogachev.dao.SqlTrainDao;
+import ru.university.rogachev.dao.TrainDao;
 import ru.university.rogachev.model.RoutePoint;
 import ru.university.rogachev.model.Train;
 import ru.university.rogachev.service.TrainService;
@@ -26,7 +27,7 @@ public class Main {
                     case "1" -> showAll(dao);
                     case "2" -> addTrain(service);
                     case "3" -> addStop(service);
-                    case "4" -> removeTrain(service);
+                    case "4" -> removeTrain(service, dao);
                     case "0" -> {
                         System.out.println("До свидания!");
                         return;
@@ -95,9 +96,23 @@ public class Main {
         System.out.println("Остановка добавлена.");
     }
 
-    private static void removeTrain(TrainService service) {
-        String number = ask("Номер поезда для удаления");
-        service.remove(number);
+    private static void removeTrain(TrainService service, TrainDao dao) {
+        List<Train> trains = dao.findAll();
+        System.out.println("Список поездов: ");
+
+        for(int i = 0; i < trains.size(); i++){
+            Train train = trains.get(i);
+            System.out.println((i + 1) + ". " + train.getNumber());
+        }
+        int number = Integer.parseInt(ask("Номер поезда для удаления"));
+
+        if (number < 1 || number > trains.size()) {
+            System.out.println("Ошибка: неверный порядковый номер.");
+            return;
+        }
+
+        Train train = trains.get(number - 1);
+        service.remove(train.getNumber());
         System.out.println("Поезд удалён.");
     }
 
