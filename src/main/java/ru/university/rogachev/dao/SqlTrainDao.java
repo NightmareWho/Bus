@@ -1,5 +1,7 @@
 package ru.university.rogachev.dao;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Repository;
 import ru.university.rogachev.model.RoutePoint;
 import ru.university.rogachev.model.Train;
 
@@ -10,10 +12,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@Repository
 public class SqlTrainDao implements TrainDao {
     private final String url;
 
-    public SqlTrainDao(String url) {
+    public SqlTrainDao(@Value("${app.db.url}") String url) {
         this.url = url;
         createTables();
     }

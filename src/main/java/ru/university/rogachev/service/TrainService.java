@@ -1,5 +1,6 @@
 package ru.university.rogachev.service;
 
+import org.springframework.stereotype.Service;
 import ru.university.rogachev.dao.TrainDao;
 import ru.university.rogachev.model.RoutePoint;
 import ru.university.rogachev.model.Train;
@@ -7,6 +8,7 @@ import ru.university.rogachev.model.Train;
 import java.time.LocalTime;
 import java.util.List;
 
+@Service
 public class TrainService {
     private final TrainDao trainDao;
 
